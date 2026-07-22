@@ -32,38 +32,64 @@
             background-color: rgba(44, 44, 44, 0.03);
         }
 
-        /* 胶片联系表卡片 */
+        /* ==================== Cinematic Canvas v2 纸张与胶片引擎 ==================== */
         .cinematic-scene {
             width: 100%;
-            max-width: 280px;
+            max-width: 290px;
             margin: 0 auto;
             opacity: 0;
             animation: fadeInShot 0.8s ease-out forwards;
         }
+
         .cinematic-canvas {
             position: relative;
             aspect-ratio: 1;
-            border-radius: 12px;
+            border-radius: 8px;
             overflow: hidden;
-            background: #FAF8F4;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.02);
-            border: 1px solid rgba(0, 0, 0, 0.06);
+            
+            /* Layer 1: Paper Background */
+            background-color: #FAF8F4;
+            
+            /* Layer 2: Paper Grain (微小点阵噪点) */
+            background-image: radial-gradient(rgba(0, 0, 0, 0.018) 1px, transparent 1px);
+            background-size: 6px 6px;
+
+            /* Layer 4: Delicate Border */
+            border: 0.5px solid rgba(0, 0, 0, 0.06);
+
+            /* Layer 5: Paper Shadow (轻盈浮起感) */
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
         }
+
+        /* Layer 6 & 7: Film Vignette & Noise 模拟 */
+        .cinematic-canvas::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            /* 四角微弱暗角 (Film Burn) */
+            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.025);
+            /* 细微噪点叠加感 */
+            opacity: 0.04;
+            background: radial-gradient(circle, transparent 60%, rgba(0,0,0,0.1) 100%);
+        }
+
         .storyboard-svg {
             position: absolute;
             fill: none;
             stroke: #4A4A4A;
-            stroke-width: 1.4;
+            stroke-width: 1.3;
             stroke-linecap: round;
             stroke-linejoin: round;
             transform: translate(-50%, -50%);
         }
+
         @keyframes fadeInShot {
             to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between py-12 px-4 selection:bg-neutral-200">
+<body id="app-body" class="min-h-screen flex flex-col items-center justify-between py-12 px-4 selection:bg-neutral-200">
 
     <!-- 顶栏刊头 -->
     <header class="text-center space-y-1">
@@ -108,14 +134,14 @@
         <!-- 【阶段二：洗印动画】 -->
         <div id="screen-developing" class="hidden text-center space-y-4 fade-in py-12">
             <div class="inline-block w-6 h-6 border-2 border-neutral-300 border-t-neutral-800 rounded-full animate-spin"></div>
-            <p class="text-xs text-neutral-400 tracking-widest uppercase">正在洗印导演底片...</p>
+            <p class="text-xs text-neutral-400 tracking-widest uppercase">正在显影底片...</p>
         </div>
 
         <!-- 【阶段三：胶片联系表 (Contact Sheet)】 -->
         <div id="screen-result" class="hidden w-full max-w-xl space-y-10 fade-in">
             <div class="text-center space-y-1">
                 <p class="text-xs text-neutral-500 tracking-widest uppercase">Director's Contact Sheet</p>
-                <p class="text-[11px] text-neutral-400">2026年7月22日</p>
+                <p class="text-[11px] text-neutral-400" id="contact-date">2026年7月22日</p>
             </div>
 
             <div id="storyboard-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 px-2"></div>
@@ -127,7 +153,7 @@
                     今天这样，就已经很好。
                 </div>
                 <div class="text-[9px] text-neutral-400 tracking-widest uppercase pt-2">
-                    · B-roll Diary · Curated Lexicon ·
+                    · B-roll Diary · Curated Lexicon v1.0 ·
                 </div>
             </footer>
         </div>
@@ -135,7 +161,7 @@
     </main>
 
     <footer class="text-[10px] text-neutral-400 tracking-widest uppercase">
-        Cinematic Engine v2.0
+        Cinematic Engine v2.5
     </footer>
 
     <!-- 核心渲染与词典映射脚本 -->
@@ -145,12 +171,12 @@
                 key: "subject",
                 title: "今天，如果只能留下一个镜头，你会拍什么？",
                 options: [
-                    { label: "☕ 半杯水", value: "cup" },
-                    { label: "💻 闪烁的光标", value: "desk" },
-                    { label: "📖 摊开的书", value: "book" },
-                    { label: "🌿 阳台的植物", value: "plant" },
-                    { label: "🪟 窗帘", value: "window" },
+                    { label: "☕ 半杯水", value: "half_cup" },
+                    { label: "🪟 窗帘", value: "curtain" },
+                    { label: "📖 书本", value: "book" },
+                    { label: "🌿 地上的光斑", value: "light_spots" },
                     { label: "🐈 猫", value: "cat" },
+                    { label: "📦 快递箱", value: "box" },
                     { label: "✏️ 其他...", value: "__custom__" }
                 ]
             },
@@ -160,7 +186,6 @@
                 options: [
                     { label: "一直放在那里", value: "still" },
                     { label: "已经凉了", value: "cooled" },
-                    { label: "刚刚打开", value: "opened" },
                     { label: "被阳光照着", value: "sunlit" },
                     { label: "一直没有动过", value: "untouched" },
                     { label: "✏️ 其他...", value: "__custom__" }
@@ -170,11 +195,10 @@
                 key: "sound",
                 title: "闭上眼睛，还能听见什么？",
                 options: [
-                    { label: "键盘", value: "keyboard" },
                     { label: "风", value: "wind" },
                     { label: "雨", value: "rain" },
+                    { label: "键盘", value: "keyboard" },
                     { label: "鸟叫", value: "birds" },
-                    { label: "空调", value: "ac" },
                     { label: "安静", value: "silence" },
                     { label: "✏️ 其他...", value: "__custom__" }
                 ]
@@ -186,7 +210,6 @@
                     { label: "轻", value: "light" },
                     { label: "慢", value: "slow" },
                     { label: "凉", value: "cool" },
-                    { label: "明亮", value: "bright" },
                     { label: "潮湿", value: "humid" },
                     { label: "温暖", value: "warm" },
                     { label: "✏️ 其他...", value: "__custom__" }
@@ -243,7 +266,7 @@
             const container = document.getElementById('chips-container');
             container.innerHTML = `
                 <div class="w-full max-w-xs space-y-4 fade-in pt-2">
-                    <input type="text" id="custom-input-field" placeholder="写下你看到的瞬间（候选词）..." 
+                    <input type="text" id="custom-input-field" placeholder="写下你看到的瞬间（进入候选池）..." 
                         class="w-full bg-transparent border-b border-neutral-400 pb-2 text-center text-sm text-neutral-800 focus:outline-none focus:border-neutral-800 placeholder:text-neutral-400 font-light">
                     <div class="flex justify-center space-x-4 pt-2">
                         <button onclick="renderStep()" class="text-xs text-neutral-400 tracking-wider">返回</button>
@@ -257,7 +280,6 @@
         function submitCustom(key) {
             const val = document.getElementById('custom-input-field').value.trim();
             if (val) {
-                // 这里未来可直接推入 Candidate Vocabulary 候选池
                 handleAnswer(key, val);
             }
         }
@@ -283,59 +305,91 @@
             }, 1500);
         }
 
-        // ==================== 导演词典 (Director's Lexicon) 与 SVG 映射库 ====================
+        // ==================== B-roll Director Lexicon v1.0 (首批高精规范 SVG) ====================
         const DirectorLexicon = {
-            window: { name: "窗帘", svg: `<svg viewBox="0 0 100 120" class="storyboard-svg w-24 h-32"><path d="M20 10 q 15 20 0 40 t 0 40 t 0 30" /><path d="M80 10 q -15 20 0 40 t 0 40 t 0 30" opacity="0.4"/><line x1="15" y1="10" x2="85" y2="10" /></svg>` },
-            cup: { name: "半杯水", svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-10 h-10"><path d="M30 40 h40 v30 q 0 8 -20 8 q -20 0 -20 -8 z" /><path d="M34 50 h32" stroke-dasharray="2 2" opacity="0.5"/></svg>` },
-            desk: { name: "屏幕/光标", svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-20 h-16"><rect x="15" y="20" width="70" height="45" rx="2" /><line x1="40" y1="40" x2="48" y2="40" /></svg>` },
-            book: { name: "摊开的书", svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-18 h-14"><path d="M15 30 q 35 -12 70 0 v50 q -35 -12 -70 0 z" /><line x1="50" y1="30" x2="50" y2="80" /></svg>` },
-            plant: { name: "阳台植物", svg: `<svg viewBox="0 0 100 120" class="storyboard-svg w-12 h-16"><path d="M50 110 Q 50 60 85 20 Q 50 45 50 10 Q 50 45 15 20 Q 50 60 50 110" /></svg>` },
-            cat: { name: "睡觉的猫", svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-12"><path d="M25 65 q -5 -8 5 -15 q 10 -8 25 -8 q 20 0 25 12 q 5 6 -5 11 z" /></svg>` },
-            light: { name: "地上的光斑", svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-20 h-20"><ellipse cx="50" cy="50" rx="30" ry="15" opacity="0.4" stroke-dasharray="4 4"/></svg>` }
+            half_cup: {
+                name: "半杯水",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-12 h-12"><path d="M32 28 h36" /><path d="M35 28 l4 40 q 1 10 11 10 q 10 0 11 -10 l4 -40" /><path d="M38 48 h24" stroke-dasharray="2 2" opacity="0.6"/></svg>`
+            },
+            curtain: {
+                name: "窗帘",
+                svg: `<svg viewBox="0 0 100 120" class="storyboard-svg w-20 h-28"><path d="M25 15 q 15 25 2 50 t -2 40" /><path d="M75 15 q -15 25 -2 50 t 2 40" opacity="0.4"/><line x1="20" y1="15" x2="80" y2="15" /></svg>`
+            },
+            book: {
+                name: "书本",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-14"><path d="M20 30 q 30 -10 60 0 v50 q -30 -10 -60 0 z" /><line x1="50" y1="30" x2="50" y2="80" /></svg>`
+            },
+            light_spots: {
+                name: "地上的光斑",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-20 h-20"><path d="M30 40 q 10 -5 20 0 t 15 10 t -10 15 t -20 0 t -5 -15 z" stroke-dasharray="3 3" opacity="0.5"/><circle cx="65" cy="70" r="4" opacity="0.4"/><circle cx="25" cy="65" r="3" opacity="0.3"/></svg>`
+            },
+            cat: {
+                name: "猫",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-12"><path d="M28 62 q -6 -8 4 -14 q 10 -6 22 -6 q 18 0 24 10 q 4 6 -4 10 z" /></svg>`
+            },
+            box: {
+                name: "快递箱",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-14"><path d="M25 40 l25 -12 l25 12 v35 h-50 z" /><path d="M25 40 l25 12 l25 -12" /><line x1="50" y1="52" x2="50" y2="87" /></svg>`
+            },
+            wind: {
+                name: "风",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-20 h-12"><path d="M20 40 h45 q 8 0 8 -8 q 0 -8 -8 -8 q -8 0 -8 8" /><path d="M30 65 h30 q 6 0 6 -6 q 0 -6 -6 -6" opacity="0.6"/></svg>`
+            },
+            default_asset: {
+                name: "默认物件",
+                svg: `<svg viewBox="0 0 100 100" class="storyboard-svg w-12 h-12"><circle cx="50" cy="50" r="20" /></svg>`
+            }
         };
 
-        // 根据用户输入智能匹配词典资产
         function getLexiconAsset(userSelection) {
-            if (DirectorLexicon[userSelection]) return DirectorLexicon[userSelection].svg;
-            // 模糊匹配或降级返回默认静物
             for (let key in DirectorLexicon) {
-                if (userSelection.includes(DirectorLexicon[key].name)) {
+                if (userSelection.includes(DirectorLexicon[key].name) || userSelection === key) {
                     return DirectorLexicon[key].svg;
                 }
             }
-            return DirectorLexicon.cup.svg; // 默认兜底
+            return DirectorLexicon.half_cup.svg;
         }
 
-        // 渲染胶片联系表 (Contact Sheet)
+        // 渲染胶片联系表 (Contact Sheet) 附带 Tone 纸色微调与胶片编号
         function renderContactSheet() {
             const grid = document.getElementById('storyboard-grid');
             grid.innerHTML = '';
 
-            // 动态构建 4 个镜头的胶片矩阵
+            const tones = {
+                warm: "#FAF8F4",
+                neutral: "#F7F7F5",
+                cool: "#F4F7FA",
+                rainy: "#F3F4F2",
+                night: "#F2F1EE"
+            };
+            // 随机或根据当前情绪给一个微弱的纸色变化
+            document.getElementById('app-body').style.backgroundColor = tones.warm;
+
             const shots = [
-                { num: "01", time: "08:12", scene: "主体", desc: userData.subject || '半杯水', assetKey: 'cup' },
-                { num: "02", time: "14:20", scene: "状态", desc: userData.state || '一直放在那里', assetKey: 'book' },
-                { num: "03", time: "17:48", scene: "声音", desc: userData.sound || '安静', assetKey: 'window' },
-                { num: "04", time: "21:10", scene: "空气", desc: userData.air || '凉', assetKey: 'light' }
+                { num: "01", frame: "Frame 01", time: "08:12", scene: "主体", desc: userData.subject || '半杯水', key: 'half_cup' },
+                { num: "02", frame: "Frame 02", time: "14:20", scene: "状态", desc: userData.state || '一直放在那里', key: 'curtain' },
+                { num: "03", frame: "Frame 03", time: "17:48", scene: "声音", desc: userData.sound || '风', key: 'wind' },
+                { num: "04", frame: "Frame 04", time: "21:10", scene: "空气", desc: userData.air || '凉', key: 'light_spots' }
             ];
 
             shots.forEach((shot, index) => {
-                // 获取对应资产
                 const svgContent = getLexiconAsset(shot.desc);
 
                 grid.innerHTML += `
                     <section class="cinematic-scene" style="animation-delay: ${index * 0.15}s;">
-                        <header class="text-[10px] tracking-widest uppercase mb-1.5 pl-1 text-neutral-400">
-                            镜号 ${shot.num} · ${shot.time} · ${shot.scene}
+                        <header class="flex justify-between items-center text-[9px] tracking-widest uppercase mb-1.5 px-1 text-neutral-400 font-mono">
+                            <span>${shot.frame}</span>
+                            <span>${shot.time}</span>
                         </header>
                         <div class="cinematic-canvas flex items-center justify-center">
                             <div class="transition-transform duration-500 hover:scale-105">
                                 ${svgContent}
                             </div>
                         </div>
-                        <p class="text-[11px] font-light text-neutral-500 mt-2 pl-1 italic">
-                            ${shot.desc}
-                        </p>
+                        <div class="flex justify-between items-center mt-2 px-1">
+                            <span class="text-[11px] font-light text-neutral-600 italic">${shot.desc}</span>
+                            <span class="text-[9px] text-neutral-400 font-mono tracking-wider">ISO 200</span>
+                        </div>
                     </section>
                 `;
             });
