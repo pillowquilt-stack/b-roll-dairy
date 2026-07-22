@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-roll diary / 日常的镜头</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Noto Serif SC', serif;
+            transition: background-color 0.8s ease;
+        }
+
+        .cinematic-scene {
+            width: 100%;
+            max-width: 280px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeInShot 0.8s ease-out forwards;
+        }
+
+        .cinematic-canvas {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+
+        .storyboard-svg {
+            position: absolute;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transform: translate(-50%, -50%);
+            transition: transform 0.5s ease;
+        }
+
+        @keyframes fadeInShot {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .pace-slow { animation-duration: 1.0s; }
+        .pace-gentle { animation-duration: 0.6s; }
+        .pace-drifting { animation: drifting 1.2s ease-in-out infinite alternate; }
+        @keyframes drifting { from { transform: translate(-50%, -50%) translateY(0); } to { transform: translate(-50%, -50%) translateY(-3px); } }
+    </style>
+</head>
+<body id="app-body" class="min-h-screen flex flex-col items-center justify-start py-12 px-4 space-y-10 bg-[#FAF8F4] text-[#2C2C2C]">
+
+    <!-- 顶部极简刊头 -->
+    <header class="text-center space-y-2">
+        <h1 class="text-xs tracking-widest uppercase text-neutral-400">B-roll diary · 我们的日常镜头</h1>
+        <p id="diary-date" class="text-sm font-light text-neutral-600">2026年7月22日 · 星期三</p>
+    </header>
+
+    <!-- 2*2 故事分镜网格 (Storyboard Grid) -->
+    <main id="storyboard-container" class="w-full max-w-xl grid grid-cols-1 md:grid-cols-2 gap-6 px-2">
+        <!-- 动态由 Cinematic Engine 渲染 -->
+    </main>
+
+    <!-- 压轴 Poem Engine 终幕字幕诗 -->
+    <footer id="end-credits" class="w-full max-w-md text-center space-y-4 pt-6 pb-12 opacity-0 transition-opacity duration-1000">
+        <div id="poem-content" class="text-xs font-light text-neutral-600 leading-loose space-y-1">
+            <!-- 动态终幕诗 -->
+        </div>
+        <div class="text-[9px] text-neutral-400 tracking-widest uppercase pt-3">
+            · 胶片放映结束 · 留白即是生活 ·
+        </div>
+    </footer>
+
+    <!-- Cinematic Engine 核心引擎代码 -->
+    <script>
+        const AssetRegistry = {
+            window: `<svg viewBox="0 0 100 120" class="storyboard-svg w-24 h-32"><rect x="10" y="10" width="80" height="100" rx="2" /><line x1="50" y1="10" x2="50" y2="110" /><line x1="10" y1="60" x2="90" y2="60" /><path d="M20 10 l50 100" stroke-dasharray="4 4" opacity="0.3"/></svg>`,
+            cloud: `<svg viewBox="0 0 100 60" class="storyboard-svg w-14 h-9"><path d="M15 45 h70 a 15 15 0 0 0 0 -30 a 18 18 0 0 0 -32 -6 a 15 15 0 0 0 -38 12 a 12 12 0 0 0 0 24 z" opacity="0.6"/></svg>`,
+            cup: `<svg viewBox="0 0 100 100" class="storyboard-svg w-8 h-8"><path d="M30 35 h40 v35 q 0 10 -20 10 q -20 0 -20 -10 z" /><path d="M70 42 h5 q 6 0 6 8 q 0 8 -6 8 h-5" /></svg>`,
+            plant: `<svg viewBox="0 0 100 120" class="storyboard-svg w-10 h-14"><path d="M50 110 Q 50 60 85 20 Q 50 45 50 10 Q 50 45 15 20 Q 50 60 50 110" /></svg>`,
+            book: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-14"><path d="M20 30 q 30 -10 60 0 v50 q -30 -10 -60 0 z" /><line x1="50" y1="30" x2="50" y2="80" /></svg>`,
+            moon: `<svg viewBox="0 0 100 100" class="storyboard-svg w-12 h-12"><path d="M60 20 a 30 30 0 0 1 0 60 a 35 35 0 0 1 0 -60 z" opacity="0.5"/></svg>`,
+            light: `<svg viewBox="0 0 100 120" class="storyboard-svg w-20 h-28"><circle cx="50" cy="40" r="14" opacity="0.3"/><path d="M50 54 l-20 40" stroke-dasharray="2 6" opacity="0.2"/><path d="M50 54 l20 40" stroke-dasharray="2 6" opacity="0.2"/></svg>`
+        };
+
+        const LayoutRegistry = {
+            window: {
+                anchors: {
+                    window: { top: "35%", left: "32%" },
+                    cloud: { top: "18%", left: "58%" },
+                    cup: { bottom: "22%", right: "22%", top: "auto", left: "auto" },
+                    plant: { bottom: "16%", left: "28%", top: "auto" }
+                }
+            },
+            desk: {
+                anchors: {
+                    book: { top: "35%", left: "48%" },
+                    cup: { top: "58%", left: "25%" },
+                    plant: { bottom: "20%", right: "22%", top: "auto", left: "auto" }
+                }
+            },
+            coffee: {
+                anchors: {
+                    cup: { top: "50%", left: "50%" }
+                }
+            },
+            quiet: {
+                anchors: {
+                    light: { top: "50%", left: "50%" },
+                    moon: { top: "40%", left: "50%" }
+                }
+            }
+        };
+
+        const ThemeEngine = {
+            warm: { background: "#FAF8F4", line: "#555555", caption: "#A3A3A3" },
+            cool: { background: "#F4F7FA", line: "#4A5568", caption: "#A0AEC0" },
+            night: { background: "#EFEFEF", line: "#333333", caption: "#888888" }
+        };
+
+        // 中文镜头名称映射
+        const sceneNameMap = {
+            window: "窗边",
+            desk: "书桌",
+            coffee: "咖啡",
+            quiet: "静物"
+        };
+
+        function getCameraModifier(camera) {
+            switch(camera) {
+                case 'wide': return 'transform: scale(0.9);';
+                case 'close': return 'transform: scale(1.1);';
+                case 'empty': return 'transform: scale(0.8);';
+                default: return 'transform: scale(1.0);';
+            }
+        }
+
+        function getPaceClass(pace) {
+            if (pace === 'slow') return 'pace-slow';
+            if (pace === 'drifting') return 'pace-drifting';
+            return 'pace-gentle';
+        }
+
+        const directorOutput = {
+            "title": "安静的周二",
+            "tone": "warm",
+            "pace": "slow",
+            "storyboard": [
+                { "camera": "wide", "scene": "window", "time": "08:12", "focus": "window", "assets": ["window", "cloud", "cup", "plant"] },
+                { "camera": "medium", "scene": "desk", "time": "14:20", "focus": "book", "assets": ["book", "cup", "plant"] },
+                { "camera": "close", "scene": "coffee", "time": "17:48", "focus": "cup", "assets": ["cup"] },
+                { "camera": "empty", "scene": "quiet", "time": "21:10", "focus": "light", "assets": ["light", "moon"] }
+            ],
+            "poem": "房间安静了下来。\n杯子留在了原处。\n夜晚没有打招呼，就到了。"
+        };
+
+        function renderCinematicEngine(data) {
+            const theme = ThemeEngine[data.tone] || ThemeEngine.warm;
+            document.getElementById('app-body').style.backgroundColor = theme.background;
+
+            const container = document.getElementById('storyboard-container');
+            container.innerHTML = '';
+
+            data.storyboard.forEach((shot, index) => {
+                const sceneNum = String(index + 1).padStart(2, '0');
+                const layout = LayoutRegistry[shot.scene] || LayoutRegistry.quiet;
+                const cameraStyle = getCameraModifier(shot.camera);
+                const paceClass = getPaceClass(data.pace);
+                const sceneChineseName = sceneNameMap[shot.scene] || "日常";
+
+                let assetsHtml = '';
+                shot.assets.forEach(assetKey => {
+                    const svgContent = AssetRegistry[assetKey] || '';
+                    const anchor = layout.anchors[assetKey] || { top: "50%", left: "50%" };
+                    let styleStr = '';
+                    for (let key in anchor) {
+                        styleStr += `${key}: ${anchor[key]}; `;
+                    }
+                    assetsHtml += `<div style="position: absolute; ${styleStr} ${cameraStyle}" class="${paceClass}">${svgContent}</div>`;
+                });
+
+                container.innerHTML += `
+                    <section class="cinematic-scene" style="animation-delay: ${index * 0.2}s;">
+                        <header class="text-[10px] tracking-widest uppercase mb-1.5 pl-1" style="color: ${theme.caption};">
+                            镜号 ${sceneNum} · ${shot.time} · ${sceneChineseName}
+                        </header>
+                        <div class="cinematic-canvas" style="background: ${theme.background};">
+                            ${assetsHtml}
+                        </div>
+                    </section>
+                `;
+            });
+
+            setTimeout(() => {
+                const credits = document.getElementById('end-credits');
+                document.getElementById('poem-content').innerHTML = data.poem.replace(/\n/g, '<br>');
+                credits.style.opacity = '1';
+            }, data.storyboard.length * 200 + 400);
+        }
+
+        window.onload = () => renderCinematicEngine(directorOutput);
+    </script>
+</body>
+</html>
