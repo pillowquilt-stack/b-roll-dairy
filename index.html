@@ -1,336 +1,50 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>B-roll diary / 日常的镜头</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&display=swap');
-        
-        body {
-            font-family: 'Noto Serif SC', serif;
-            background-color: #FAF8F4;
-            color: #2C2C2C;
-            transition: background-color 0.8s ease;
-        }
-
-        /* 渐显动画 */
-        .fade-in {
-            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* 芯片按钮基础样式 */
-        .chip-btn {
-            transition: all 0.25s ease;
-            border: 1px solid rgba(44, 44, 44, 0.15);
-        }
-        .chip-btn:hover {
-            border-color: rgba(44, 44, 44, 0.5);
-            background-color: rgba(44, 44, 44, 0.03);
-        }
-
-        /* 胶片联系表网格与卡片 */
-        .cinematic-scene {
-            width: 100%;
-            max-width: 280px;
-            margin: 0 auto;
-            opacity: 0;
-            animation: fadeInShot 0.8s ease-out forwards;
-        }
-        .cinematic-canvas {
-            position: relative;
-            aspect-ratio: 1;
-            border-radius: 12px;
-            overflow: hidden;
-            background: #FAF8F4;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.02);
-            border: 1px solid rgba(0, 0, 0, 0.05);
-        }
-        .storyboard-svg {
-            position: absolute;
-            fill: none;
-            stroke: #555555;
-            stroke-width: 1.5;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            transform: translate(-50%, -50%);
-        }
-        @keyframes fadeInShot {
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col items-center justify-between py-12 px-4 selection:bg-neutral-200">
-
-    <!-- 顶栏刊头 -->
-    <header class="text-center space-y-1">
-        <h1 class="text-[11px] tracking-widest uppercase text-neutral-400">B-roll diary · 我们的日常镜头</h1>
-    </header>
-
-    <!-- 主交互区域 (动态切换：Welcome -> Interview -> Developing -> Contact Sheet) -->
-    <main id="app-container" class="w-full max-w-md flex flex-col items-center justify-center my-auto py-8">
-        
-        <!-- 【阶段零：欢迎页】 -->
-        <div id="screen-welcome" class="text-center space-y-8 fade-in">
-            <div class="space-y-3">
-                <h2 class="text-xl md:text-2xl font-light tracking-wide text-neutral-800">
-                    今天，有什么值得留下一个镜头？
-                </h2>
-                <p class="text-xs text-neutral-400 tracking-wider">
-                    不用记录宏大的传奇，只找回那些原本就存在的瞬间。
-                </p>
-            </div>
-            <div>
-                <button onclick="startInterview()" class="px-8 py-3 rounded-full text-xs tracking-widest uppercase border border-neutral-400 text-neutral-700 chip-btn bg-white/50 shadow-sm">
-                    开始回想
-                </button>
-            </div>
-        </div>
-
-        <!-- 【阶段一：导演采访问答流】 -->
-        <div id="screen-interview" class="w-full hidden space-y-6 fade-in">
-            <!-- 进度指示 -->
-            <div class="flex justify-center space-x-1.5 mb-2" id="step-dots">
-                <span class="w-6 h-0.5 bg-neutral-800 rounded-full transition-all"></span>
-                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
-                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
-                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
-            </div>
-
-            <!-- 问题卡片 -->
-            <div class="text-center space-y-6">
-                <h3 id="question-title" class="text-lg font-light text-neutral-800 tracking-wide">
-                    <!-- 动态注入问题 -->
-                </h3>
-                
-                <!-- 选项 Chips 容器 -->
-                <div id="chips-container" class="flex flex-wrap justify-center gap-2.5 pt-2">
-                    <!-- 动态注入选项 -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 【阶段二：正在洗印底片动画】 -->
-        <div id="screen-developing" class="hidden text-center space-y-4 fade-in py-12">
-            <div class="inline-block w-6 h-6 border-2 border-neutral-300 border-t-neutral-800 rounded-full animate-spin"></div>
-            <p class="text-xs text-neutral-400 tracking-widest uppercase">正在冲洗今天的底片...</p>
-        </div>
-
-        <!-- 【阶段三：胶片联系表 (Contact Sheet) 结果页】 -->
-        <div id="screen-result" class="hidden w-full max-w-xl space-y-10 fade-in">
-            <div class="text-center space-y-1">
-                <p class="text-xs text-neutral-500 tracking-widest uppercase" id="result-title">A Quiet Tuesday</p>
-                <p class="text-[11px] text-neutral-400">2026年7月22日</p>
-            </div>
-
-            <!-- 2*2 胶片分镜网格 -->
-            <div id="storyboard-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 px-2">
-                <!-- 动态渲染分镜 -->
-            </div>
-
-            <!-- 压轴片尾诗 -->
-            <footer class="text-center space-y-4 pt-6 pb-8 border-t border-neutral-200/60">
-                <div id="poem-container" class="text-xs font-light text-neutral-600 leading-loose space-y-1">
-                    <!-- 动态渲染诗句 -->
-                </div>
-                <div class="text-[9px] text-neutral-400 tracking-widest uppercase pt-2">
-                    · B-roll Diary · End of Reel ·
-                </div>
-            </footer>
-        </div>
-
-    </main>
-
-    <!-- 底栏版权 -->
-    <footer class="text-[10px] text-neutral-400 tracking-widest uppercase">
-        Cinematic Engine v1.0
-    </footer>
-
-    <!-- 交互与渲染逻辑 -->
-    <script>
-        // 采访问题与选项配置
-        const interviewSteps = [
+const interviewSteps = [
             {
                 key: "entity",
                 title: "今天，什么东西陪伴你最久？",
                 options: [
-                    { label: "☕ 一杯咖啡", value: "coffee" },
-                    { label: "💻 电脑屏幕", value: "desk" },
-                    { label: "📖 一本书", value: "book" },
-                    { label: "🌿 一盆植物", value: "plant" },
-                    { label: "🐈 猫咪", value: "cat" },
-                    { label: "🪟 窗边的光", value: "window" }
+                    { label: "☕ 冰美式 / 拿铁", value: "coffee" },
+                    { label: "💻 泛着蓝光的屏幕", value: "desk" },
+                    { label: "🎧 耳机里的白噪音", value: "headphones" },
+                    { label: "📦 刚刚拆开的快递箱", value: "box" },
+                    { label: "🐈 晃着尾巴的宠物", value: "cat" },
+                    { label: "🌿 窗台发芽的绿植", value: "plant" },
+                    { label: "✏️ 别的...", value: "__custom__" }
                 ]
             },
             {
                 key: "state",
                 title: "它当时是什么样子的？",
                 options: [
-                    { label: "还带着温热", value: "warm" },
-                    { label: "静静放在那", value: "still" },
-                    { label: "光影一直在变", value: "light_change" },
-                    { label: "被遗忘了一会儿", value: "left_alone" }
+                    { label: "冰块化成了水，没喝完", value: "melted_ice" },
+                    { label: "开着无数个没关的网页标签", value: "tabs" },
+                    { label: "安安静静地陪着我发呆", value: "silent_company" },
+                    { label: "乱糟糟的，但懒得收拾", value: "messy" },
+                    { label: "✏️ 别的...", value: "__custom__" }
                 ]
             },
             {
                 key: "sound",
                 title: "耳朵里留下了什么声音？",
                 options: [
-                    { label: "键盘的敲击声", value: "keyboard" },
-                    { label: "窗外的微风与雨", value: "rain_wind" },
-                    { label: "猫的呼噜声", value: "cat_purr" },
-                    { label: "绝对的安静", value: "silence" }
+                    { label: "咖啡馆喧闹中的孤独感", value: "cafe_hum" },
+                    { label: "窗外的车流与晚风", value: "traffic_wind" },
+                    { label: "机械键盘断断续续的敲击", value: "keyboard" },
+                    { label: "算法推荐的重复音乐", value: "music_loop" },
+                    { label: "绝对安静的房间空鸣", value: "room_silence" },
+                    { label: "✏️ 别的...", value: "__custom__" }
                 ]
             },
             {
                 key: "mood",
                 title: "如果用一个词形容此刻的空气？",
                 options: [
-                    { label: "慢", value: "slow" },
-                    { label: "松弛", value: "relaxed" },
+                    { label: "内耗", value: "overthinking" },
+                    { label: "松了一口气", value: "relieved" },
+                    { label: "断联", value: "disconnected" },
                     { label: "微光", value: "dim_light" },
-                    { label: "放空", value: "blank" }
+                    { label: "允许一切发生", value: "let_it_be" },
+                    { label: "✏️ 别的...", value: "__custom__" }
                 ]
             }
         ];
-
-        let currentStep = 0;
-        let userData = {};
-
-        // 启动采访
-        function startInterview() {
-            document.getElementById('screen-welcome').classList.add('hidden');
-            const interviewScreen = document.getElementById('screen-interview');
-            interviewScreen.classList.remove('hidden');
-            renderStep();
-        }
-
-        // 渲染当前问题与 Chips
-        function renderStep() {
-            const step = interviewSteps[currentStep];
-            document.getElementById('question-title').innerText = step.title;
-            
-            // 更新进度条点
-            const dots = document.querySelectorAll('#step-dots span');
-            dots.forEach((dot, index) => {
-                if (index === currentStep) {
-                    dot.className = "w-6 h-0.5 bg-neutral-800 rounded-full transition-all";
-                } else if (index < currentStep) {
-                    dot.className = "w-2 h-0.5 bg-neutral-500 rounded-full transition-all";
-                } else {
-                    dot.className = "w-2 h-0.5 bg-neutral-300 rounded-full transition-all";
-                }
-            });
-
-            // 渲染选项
-            const container = document.getElementById('chips-container');
-            container.innerHTML = '';
-            step.options.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = "px-4 py-2 rounded-full text-xs tracking-wide text-neutral-700 bg-white/70 chip-btn shadow-xs";
-                btn.innerText = opt.label;
-                btn.onclick = () => handleAnswer(step.key, opt.value);
-                container.appendChild(btn);
-            });
-        }
-
-        // 处理用户选择
-        function handleAnswer(key, value) {
-            userData[key] = value;
-            currentStep++;
-
-            if (currentStep < interviewSteps.length) {
-                renderStep();
-            } else {
-                finishInterview();
-            }
-        }
-
-        // 采访结束，进入洗印阶段
-        function finishInterview() {
-            document.getElementById('screen-interview').classList.add('hidden');
-            document.getElementById('screen-developing').classList.remove('hidden');
-
-            // 模拟 1.5 秒洗印过程后渲染胶片联系表
-            setTimeout(() => {
-                document.getElementById('screen-developing').classList.add('hidden');
-                document.getElementById('screen-result').classList.remove('hidden');
-                renderContactSheet();
-            }, 1500);
-        }
-
-        // SVG 资产与版式注册表
-        const AssetRegistry = {
-            window: `<svg viewBox="0 0 100 120" class="storyboard-svg w-24 h-32"><rect x="10" y="10" width="80" height="100" rx="2" /><line x1="50" y1="10" x2="50" y2="110" /><line x1="10" y1="60" x2="90" y2="60" /><path d="M20 10 l50 100" stroke-dasharray="4 4" opacity="0.3"/></svg>`,
-            cloud: `<svg viewBox="0 0 100 60" class="storyboard-svg w-14 h-9"><path d="M15 45 h70 a 15 15 0 0 0 0 -30 a 18 18 0 0 0 -32 -6 a 15 15 0 0 0 -38 12 a 12 12 0 0 0 0 24 z" opacity="0.6"/></svg>`,
-            cup: `<svg viewBox="0 0 100 100" class="storyboard-svg w-8 h-8"><path d="M30 35 h40 v35 q 0 10 -20 10 q -20 0 -20 -10 z" /><path d="M70 42 h5 q 6 0 6 8 q 0 8 -6 8 h-5" /></svg>`,
-            plant: `<svg viewBox="0 0 100 120" class="storyboard-svg w-10 h-14"><path d="M50 110 Q 50 60 85 20 Q 50 45 50 10 Q 50 45 15 20 Q 50 60 50 110" /></svg>`,
-            book: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-14"><path d="M20 30 q 30 -10 60 0 v50 q -30 -10 -60 0 z" /><line x1="50" y1="30" x2="50" y2="80" /></svg>`,
-            moon: `<svg viewBox="0 0 100 100" class="storyboard-svg w-12 h-12"><path d="M60 20 a 30 30 0 0 1 0 60 a 35 35 0 0 1 0 -60 z" opacity="0.5"/></svg>`,
-            light: `<svg viewBox="0 0 100 120" class="storyboard-svg w-20 h-28"><circle cx="50" cy="40" r="14" opacity="0.3"/><path d="M50 54 l-20 40" stroke-dasharray="2 6" opacity="0.2"/><path d="M50 54 l20 40" stroke-dasharray="2 6" opacity="0.2"/></svg>`
-        };
-
-        const LayoutRegistry = {
-            window: { window: { top: "35%", left: "32%" }, cloud: { top: "18%", left: "58%" }, cup: { bottom: "22%", right: "22%", top: "auto", left: "auto" }, plant: { bottom: "16%", left: "28%", top: "auto" } },
-            desk: { book: { top: "35%", left: "48%" }, cup: { top: "58%", left: "25%" }, plant: { bottom: "20%", right: "22%", top: "auto", left: "auto" } },
-            coffee: { cup: { top: "50%", left: "50%" } },
-            quiet: { light: { top: "50%", left: "50%" }, moon: { top: "40%", left: "50%" } }
-        };
-
-        // 渲染胶片联系表 (Contact Sheet)
-        function renderContactSheet() {
-            const grid = document.getElementById('storyboard-grid');
-            grid.innerHTML = '';
-
-            // 模拟根据用户输入生成的 4 个标准电影节奏镜头 (Wide -> Medium -> Close -> Empty)
-            const shots = [
-                { num: "01", time: "08:12", scene: "窗边", caption: "Morning light stayed longer today.", assets: ["window", "cloud", "cup"] },
-                { num: "02", time: "14:20", scene: "书桌", caption: "The afternoon was quiet and slow.", assets: ["book", "plant"] },
-                { num: "03", time: "17:48", scene: "咖啡", caption: "The coffee cooled without notice.", assets: ["cup"] },
-                { num: "04", time: "21:10", scene: "静物", caption: "Night arrived without asking.", assets: ["light", "moon"] }
-            ];
-
-            shots.forEach((shot, index) => {
-                const layout = LayoutRegistry[index === 0 ? 'window' : index === 1 ? 'desk' : index === 2 ? 'coffee' : 'quiet'];
-                
-                let assetsHtml = '';
-                for (let assetKey in layout) {
-                    if (AssetRegistry[assetKey]) {
-                        let styleStr = '';
-                        for (let pos in layout[assetKey]) {
-                            styleStr += `${pos}: ${layout[assetKey][pos]}; `;
-                        }
-                        assetsHtml += `<div style="position: absolute; ${styleStr}">${AssetRegistry[assetKey]}</div>`;
-                    }
-                }
-
-                grid.innerHTML += `
-                    <section class="cinematic-scene" style="animation-delay: ${index * 0.15}s;">
-                        <header class="text-[10px] tracking-widest uppercase mb-1.5 pl-1 text-neutral-400">
-                            镜号 ${shot.num} · ${shot.time} · ${shot.scene}
-                        </header>
-                        <div class="cinematic-canvas">
-                            ${assetsHtml}
-                        </div>
-                        <p class="text-[11px] font-light text-neutral-500 mt-2 pl-1 italic">
-                            ${shot.caption}
-                        </p>
-                    </section>
-                `;
-            });
-
-            // 渲染底部片尾诗
-            document.getElementById('poem-container').innerHTML = `
-                房间安静了下来。<br>
-                光线换了四个方向。<br>
-                今天这样，就已经很好。
-            `;
-        }
-    </script>
-</body>
-</html>
