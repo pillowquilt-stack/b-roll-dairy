@@ -1,6 +1,162 @@
-const interviewSteps = [
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-roll diary / 我们的日常镜头</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background-color: #FAF8F4;
+            color: #2C2C2C;
+            transition: background-color 0.8s ease;
+        }
+
+        /* 渐显动画 */
+        .fade-in {
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 芯片按钮基础样式 */
+        .chip-btn {
+            transition: all 0.25s ease;
+            border: 1px solid rgba(44, 44, 44, 0.15);
+        }
+        .chip-btn:hover {
+            border-color: rgba(44, 44, 44, 0.5);
+            background-color: rgba(44, 44, 44, 0.03);
+        }
+
+        /* 胶片联系表 (Contact Sheet) 布局与卡片 */
+        .cinematic-scene {
+            width: 100%;
+            max-width: 280px;
+            margin: 0 auto;
+            opacity: 0;
+            animation: fadeInShot 0.8s ease-out forwards;
+        }
+        .cinematic-canvas {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #FAF8F4;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .storyboard-svg {
+            position: absolute;
+            fill: none;
+            stroke: #555555;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes fadeInShot {
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between py-12 px-4 selection:bg-neutral-200">
+
+    <!-- 顶栏刊头 -->
+    <header class="text-center space-y-1">
+        <h1 class="text-[11px] tracking-widest uppercase text-neutral-400">B-roll diary · 我们的日常镜头</h1>
+    </header>
+
+    <!-- 主交互区域 -->
+    <main id="app-container" class="w-full max-w-md flex flex-col items-center justify-center my-auto py-8">
+        
+        <!-- 【阶段零：欢迎页】 -->
+        <div id="screen-welcome" class="text-center space-y-8 fade-in">
+            <div class="space-y-3">
+                <h2 class="text-xl md:text-2xl font-light tracking-wide text-neutral-800">
+                    今天，有什么值得留下一个镜头？
+                </h2>
+                <p class="text-xs text-neutral-400 tracking-wider">
+                    从光、声音、气味与物件开始，重新看见日常。
+                </p>
+            </div>
+            <div>
+                <button onclick="startInterview()" class="px-8 py-3 rounded-full text-xs tracking-widest uppercase border border-neutral-400 text-neutral-700 chip-btn bg-white/50 shadow-sm">
+                    开始回想
+                </button>
+            </div>
+        </div>
+
+        <!-- 【阶段一：导演采访流（纯粹感官四部曲）】 -->
+        <div id="screen-interview" class="w-full hidden space-y-6 fade-in">
+            <!-- 进度指示 -->
+            <div class="flex justify-center space-x-1.5 mb-2" id="step-dots">
+                <span class="w-6 h-0.5 bg-neutral-800 rounded-full transition-all"></span>
+                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
+                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
+                <span class="w-2 h-0.5 bg-neutral-300 rounded-full transition-all"></span>
+            </div>
+
+            <!-- 问题卡片 -->
+            <div class="text-center space-y-6">
+                <h3 id="question-title" class="text-lg font-light text-neutral-800 tracking-wide">
+                    <!-- 动态注入导演独白式提问 -->
+                </h3>
+                
+                <!-- 选项 Chips 与自定义输入容器 -->
+                <div id="chips-container" class="flex flex-wrap justify-center gap-2.5 pt-2">
+                    <!-- 动态注入选项 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 【阶段二：洗印底片动画】 -->
+        <div id="screen-developing" class="hidden text-center space-y-4 fade-in py-12">
+            <div class="inline-block w-6 h-6 border-2 border-neutral-300 border-t-neutral-800 rounded-full animate-spin"></div>
+            <p class="text-xs text-neutral-400 tracking-widest uppercase">正在冲洗今天的胶片...</p>
+        </div>
+
+        <!-- 【阶段三：胶片联系表 (Contact Sheet) 结果页】 -->
+        <div id="screen-result" class="hidden w-full max-w-xl space-y-10 fade-in">
+            <div class="text-center space-y-1">
+                <p class="text-xs text-neutral-500 tracking-widest uppercase" id="result-title">A Quiet Tuesday</p>
+                <p class="text-[11px] text-neutral-400">2026年7月22日</p>
+            </div>
+
+            <!-- 2*2 胶片联系表网格 -->
+            <div id="storyboard-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 px-2">
+                <!-- 动态渲染分镜 -->
+            </div>
+
+            <!-- 压轴片尾诗 -->
+            <footer class="text-center space-y-4 pt-6 pb-8 border-t border-neutral-200/60">
+                <div id="poem-container" class="text-xs font-light text-neutral-600 leading-loose space-y-1">
+                    <!-- 动态渲染诗句 -->
+                </div>
+                <div class="text-[9px] text-neutral-400 tracking-widest uppercase pt-2">
+                    · B-roll Diary · End of Reel ·
+                </div>
+            </footer>
+        </div>
+
+    </main>
+
+    <!-- 底栏版权 -->
+    <footer class="text-[10px] text-neutral-400 tracking-widest uppercase">
+        Cinematic Engine v1.0
+    </footer>
+
+    <!-- 核心交互与电影引擎脚本 -->
+    <script>
+        // 纯粹感官导演采访流配置
+        const interviewSteps = [
             {
-                key: "entity",
+                key: "subject",
                 title: "今天，如果只能留下一个镜头，你会拍什么？",
                 options: [
                     { label: "☕ 杯子", value: "cup" },
@@ -40,7 +196,7 @@ const interviewSteps = [
                 ]
             },
             {
-                key: "smell",
+                key: "air",
                 title: "今天的空气，闻起来像什么？",
                 options: [
                     { label: "轻", value: "light" },
@@ -54,3 +210,164 @@ const interviewSteps = [
                 ]
             }
         ];
+
+        let currentStep = 0;
+        let userData = {};
+
+        function startInterview() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-interview').classList.remove('hidden');
+            renderStep();
+        }
+
+        function renderStep() {
+            const step = interviewSteps[currentStep];
+            document.getElementById('question-title').innerText = step.title;
+            
+            // 更新进度条
+            const dots = document.querySelectorAll('#step-dots span');
+            dots.forEach((dot, index) => {
+                if (index === currentStep) {
+                    dot.className = "w-6 h-0.5 bg-neutral-800 rounded-full transition-all";
+                } else if (index < currentStep) {
+                    dot.className = "w-2 h-0.5 bg-neutral-500 rounded-full transition-all";
+                } else {
+                    dot.className = "w-2 h-0.5 bg-neutral-300 rounded-full transition-all";
+                }
+            });
+
+            const container = document.getElementById('chips-container');
+            container.innerHTML = '';
+            
+            const chipsWrapper = document.createElement('div');
+            chipsWrapper.className = "flex flex-wrap justify-center gap-2.5 w-full";
+
+            step.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "px-4 py-2 rounded-full text-xs tracking-wide text-neutral-700 bg-white/70 chip-btn shadow-xs";
+                btn.innerText = opt.label;
+                
+                if (opt.value === "__custom__") {
+                    btn.onclick = () => showCustomInput(step.key);
+                } else {
+                    btn.onclick = () => handleAnswer(step.key, opt.label);
+                }
+                chipsWrapper.appendChild(btn);
+            });
+            container.appendChild(chipsWrapper);
+        }
+
+        function showCustomInput(key) {
+            const container = document.getElementById('chips-container');
+            container.innerHTML = `
+                <div class="w-full max-w-xs space-y-4 fade-in pt-2">
+                    <input type="text" id="custom-input-field" placeholder="写下你看到的瞬间..." 
+                        class="w-full bg-transparent border-b border-neutral-400 pb-2 text-center text-sm text-neutral-800 focus:outline-none focus:border-neutral-800 placeholder:text-neutral-400 font-light">
+                    <div class="flex justify-center space-x-4 pt-2">
+                        <button onclick="renderStep()" class="text-xs text-neutral-400 tracking-wider">返回</button>
+                        <button onclick="submitCustom('${key}')" class="text-xs text-neutral-800 font-medium tracking-wider underline underline-offset-4">确认</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('custom-input-field').focus();
+        }
+
+        function submitCustom(key) {
+            const val = document.getElementById('custom-input-field').value.trim();
+            if (val) {
+                handleAnswer(key, val);
+            }
+        }
+
+        function handleAnswer(key, value) {
+            userData[key] = value;
+            currentStep++;
+
+            if (currentStep < interviewSteps.length) {
+                renderStep();
+            } else {
+                finishInterview();
+            }
+        }
+
+        function finishInterview() {
+            document.getElementById('screen-interview').classList.add('hidden');
+            document.getElementById('screen-developing').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('screen-developing').classList.add('hidden');
+                document.getElementById('screen-result').classList.remove('hidden');
+                renderContactSheet();
+            }, 1500);
+        }
+
+        // SVG 素材库 (Asset Registry)
+        const AssetRegistry = {
+            window: `<svg viewBox="0 0 100 120" class="storyboard-svg w-24 h-32"><rect x="10" y="10" width="80" height="100" rx="2" /><line x1="50" y1="10" x2="50" y2="110" /><line x1="10" y1="60" x2="90" y2="60" /><path d="M20 10 l50 100" stroke-dasharray="4 4" opacity="0.3"/></svg>`,
+            cloud: `<svg viewBox="0 0 100 60" class="storyboard-svg w-14 h-9"><path d="M15 45 h70 a 15 15 0 0 0 0 -30 a 18 18 0 0 0 -32 -6 a 15 15 0 0 0 -38 12 a 12 12 0 0 0 0 24 z" opacity="0.6"/></svg>`,
+            cup: `<svg viewBox="0 0 100 100" class="storyboard-svg w-8 h-8"><path d="M30 35 h40 v35 q 0 10 -20 10 q -20 0 -20 -10 z" /><path d="M70 42 h5 q 6 0 6 8 q 0 8 -6 8 h-5" /></svg>`,
+            plant: `<svg viewBox="0 0 100 120" class="storyboard-svg w-10 h-14"><path d="M50 110 Q 50 60 85 20 Q 50 45 50 10 Q 50 45 15 20 Q 50 60 50 110" /></svg>`,
+            book: `<svg viewBox="0 0 100 100" class="storyboard-svg w-16 h-14"><path d="M20 30 q 30 -10 60 0 v50 q -30 -10 -60 0 z" /><line x1="50" y1="30" x2="50" y2="80" /></svg>`,
+            moon: `<svg viewBox="0 0 100 100" class="storyboard-svg w-12 h-12"><path d="M60 20 a 30 30 0 0 1 0 60 a 35 35 0 0 1 0 -60 z" opacity="0.5"/></svg>`,
+            light: `<svg viewBox="0 0 100 120" class="storyboard-svg w-20 h-28"><circle cx="50" cy="40" r="14" opacity="0.3"/><path d="M50 54 l-20 40" stroke-dasharray="2 6" opacity="0.2"/><path d="M50 54 l20 40" stroke-dasharray="2 6" opacity="0.2"/></svg>`
+        };
+
+        const LayoutRegistry = {
+            window: { window: { top: "35%", left: "32%" }, cloud: { top: "18%", left: "58%" }, cup: { bottom: "22%", right: "22%", top: "auto", left: "auto" }, plant: { bottom: "16%", left: "28%", top: "auto" } },
+            desk: { book: { top: "35%", left: "48%" }, cup: { top: "58%", left: "25%" }, plant: { bottom: "20%", right: "22%", top: "auto", left: "auto" } },
+            coffee: { cup: { top: "50%", left: "50%" } },
+            quiet: { light: { top: "50%", left: "50%" }, moon: { top: "40%", left: "50%" } }
+        };
+
+        // 渲染胶片联系表 (Contact Sheet)
+        function renderContactSheet() {
+            const grid = document.getElementById('storyboard-grid');
+            grid.innerHTML = '';
+
+            // 根据用户回答生成 4 个镜头的胶片联系表数据
+            const shots = [
+                { num: "01", time: "08:12", scene: "窗边", caption: `Morning light stayed with the ${userData.subject || 'cup'}.`, assets: ["window", "cloud", "cup"] },
+                { num: "02", time: "14:20", scene: "书桌", caption: `The state remained: ${userData.state || 'still'}.`, assets: ["book", "plant"] },
+                { num: "03", time: "17:48", scene: "静物", caption: `Sound in the air: ${userData.sound || 'quiet'}.`, assets: ["cup"] },
+                { num: "04", time: "21:10", scene: "夜色", caption: `Air felt ${userData.air || 'calm'}.`, assets: ["light", "moon"] }
+            ];
+
+            shots.forEach((shot, index) => {
+                const layout = LayoutRegistry[index === 0 ? 'window' : index === 1 ? 'desk' : index === 2 ? 'coffee' : 'quiet'];
+                
+                let assetsHtml = '';
+                for (let assetKey in layout) {
+                    if (AssetRegistry[assetKey]) {
+                        let styleStr = '';
+                        for (let pos in layout[assetKey]) {
+                            styleStr += `${pos}: ${layout[assetKey][pos]}; `;
+                        }
+                        assetsHtml += `<div style="position: absolute; ${styleStr}">${AssetRegistry[assetKey]}</div>`;
+                    }
+                }
+
+                grid.innerHTML += `
+                    <section class="cinematic-scene" style="animation-delay: ${index * 0.15}s;">
+                        <header class="text-[10px] tracking-widest uppercase mb-1.5 pl-1 text-neutral-400">
+                            镜号 ${shot.num} · ${shot.time} · ${shot.scene}
+                        </header>
+                        <div class="cinematic-canvas">
+                            ${assetsHtml}
+                        </div>
+                        <p class="text-[11px] font-light text-neutral-500 mt-2 pl-1 italic">
+                            ${shot.caption}
+                        </p>
+                    </section>
+                `;
+            });
+
+            // 压轴片尾诗
+            document.getElementById('poem-container').innerHTML = `
+                房间安静了下来。<br>
+                光线换了四个方向。<br>
+                今天这样，就已经很好。
+            `;
+        }
+    </script>
+</body>
+</html>
